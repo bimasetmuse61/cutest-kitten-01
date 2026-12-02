@@ -47,7 +47,16 @@ def main():
         return 1
 
     os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
-    shutil.copyfile(SOURCE, OUTPUT)
+    # Write atomically: a partial output must never appear at OUTPUT.
+    tmp_path = OUTPUT + ".tmp"
+    shutil.copyfile(SOURCE, tmp_path)
+
+    if sha256_of(tmp_path) != EXPECTED_SHA256:
+        os.remove(tmp_path)
+        print("error: output did not match kitten.jpg", file=sys.stderr)
+        return 1
+
+    os.replace(tmp_path, OUTPUT)
 
     if sha256_of(OUTPUT) != EXPECTED_SHA256:
         print("error: output did not match kitten.jpg", file=sys.stderr)
